@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linkdrop</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect rx='22' width='100' height='100' fill='%231d1a16'/%3E%3Cpath d='M50 22v36M34 44l16 16 16-16M28 74h44' stroke='%23f4efe6' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d1a16;
+      --muted: #746b60;
+      --line: #e5dace;
+      --paper: #f3efe6;
+      --card: #fffdf9;
+      --accent: #e25b2a;
+      --ok: #2f6b45;
+      --danger: #9d3418;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(900px 420px at 0% -10%, #ffe7c2 0%, transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, #ffd5c8 0%, transparent 50%),
+        var(--paper);
+    }
+
+    main {
+      width: min(720px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 72px;
+    }
+
+    header, .lib-head, .file, .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header { justify-content: space-between; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--ink);
+      color: #f4efe6;
+    }
+
+    h1 {
+      margin: 42px 0 8px;
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      font-size: clamp(46px, 8vw, 72px);
+      font-weight: 560;
+      letter-spacing: -0.045em;
+      line-height: 0.92;
+    }
+
+    .lede, footer, .meta, .file-size, .hint {
+      color: var(--muted);
+    }
+
+    .lede { margin: 0 0 22px; font-size: 18px; }
+
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(70, 40, 10, 0.06);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 16px;
+      padding: 0 12px;
+    }
+
+    button, .text-btn { font: inherit; }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled { cursor: wait; opacity: 0.65; }
+
+    #lookup, #download, #show, #cancel {
+      border-radius: 999px;
+      height: 48px;
+      padding: 0 18px;
+    }
+
+    #lookup, #download, #show {
+      background: var(--ink);
+      color: #f6f1e7;
+    }
+
+    #cancel, .text-btn {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .text-btn {
+      border-radius: 999px;
+      padding: 6px 10px;
+    }
+
+    .text-btn:hover, #cancel:hover { background: rgba(29, 26, 22, 0.06); }
+
+    .message {
+      min-height: 24px;
+      margin: 12px 4px 0;
+    }
+
+    .message.error { color: var(--danger); }
+    .message.ok { color: var(--ok); }
+
+    .card {
+      margin-top: 18px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(60, 36, 12, 0.08);
+    }
+
+    .thumb {
+      position: relative;
+      height: 240px;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, #f7ead7, #f0d2c4 55%, #e7c3ae);
+    }
+
+    .thumb img, .thumb-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .thumb img { object-fit: cover; display: block; }
+
+    .thumb img[hidden], .thumb-fallback[hidden] { display: none !important; }
+
+    .thumb-fallback {
+      display: grid;
+      place-items: center;
+      letter-spacing: 0.18em;
+      font-size: 13px;
+      color: rgba(29, 26, 22, 0.55);
+    }
+
+    .duration {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(20, 16, 12, 0.78);
+      color: white;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-body { padding: 18px 18px 20px; }
+
+    .meta { margin: 0 0 6px; font-size: 13px; }
+
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .preset {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: inherit;
+      border-radius: 14px;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    .preset span, .preset small { display: block; }
+    .preset small { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .preset[aria-pressed="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #f6f1e7;
+    }
+
+    .preset[aria-pressed="true"] small { color: #d9d0c3; }
+
+    .actions { margin-top: 16px; }
+
+    .track {
+      margin-top: 14px;
+      height: 6px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #efe7dc;
+    }
+
+    .track > div {
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      border-radius: inherit;
+    }
+
+    .track > div.indeterminate { animation: slide 1.1s ease-in-out infinite; }
+
+    @keyframes slide {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(280%); }
+    }
+
+    #progress-label {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .library { margin-top: 42px; }
+
+    .lib-head { justify-content: space-between; margin-bottom: 8px; }
+    .lib-head h2 { font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    ul { list-style: none; margin: 0; padding: 0; }
+
+    .file, .empty {
+      padding: 12px 2px;
+      border-top: 1px solid rgba(29, 26, 22, 0.08);
+    }
+
+    .file-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size { font-variant-numeric: tabular-nums; font-size: 13px; }
+
+    .empty { color: var(--muted); }
+
+    .hint { margin: 8px 0 0; font-size: 13px; }
+
+    footer {
+      margin-top: 36px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      form { flex-direction: column; }
+      input { height: 44px; }
+      #lookup { width: 100%; }
+      h1 { margin-top: 28px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track > div, .track > div.indeterminate { animation: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        Linkdrop
+      </div>
+      <button type="button" id="open-folder" class="text-btn" hidden>Open folder</button>
+    </header>
+
+    <h1>Paste a link.</h1>
+    <p class="lede">Save the video from the page, or download the file itself.</p>
+    <p id="hint" class="hint" hidden></p>
+
+    <form id="form">
+      <label class="sr" for="url">Link</label>
+      <input id="url" type="text" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" autofocus>
+      <button type="submit" id="lookup">Look up</button>
+    </form>
+    <p id="message" class="message" role="status"></p>
+
+    <section id="card" class="card" hidden>
+      <div class="thumb">
+        <img id="thumb" alt="" referrerpolicy="no-referrer" hidden>
+        <div id="thumb-fallback" class="thumb-fallback">VIDEO</div>
+        <span id="duration" class="duration" hidden></span>
+      </div>
+      <div class="card-body">
+        <p id="meta" class="meta"></p>
+        <h2 id="title"></h2>
+        <div id="presets" class="presets"></div>
+        <div class="actions">
+          <button type="button" id="download">Save</button>
+          <button type="button" id="cancel" hidden>Cancel</button>
+          <button type="button" id="show" hidden>Show in Finder</button>
+        </div>
+        <div id="progress-wrap" hidden>
+          <div class="track" id="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="bar"></div>
+          </div>
+          <p id="progress-label"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="library">
+      <div class="lib-head">
+        <h2>Saved</h2>
+        <span id="lib-path" class="file-size"></span>
+      </div>
+      <ul id="files"></ul>
+    </section>
+
+    <footer>Only save videos and files you have the right to keep.</footer>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let current = null;
+    let selectedPreset = "best";
+    let activeJob = null;
+    let lookupToken = 0;
+
+    function formatBytes(value) {
+      if (value == null || !isFinite(value)) return "";
+      const units = ["B", "KB", "MB", "GB"];
+      let size = value;
+      let index = 0;
+      while (size >= 1024 && index < units.length - 1) {
+        size /= 1024;
+        index += 1;
+      }
+      const digits = index === 0 || size >= 10 ? 0 : 1;
+      return `${size.toFixed(digits)} ${units[index]}`;
+    }
+
+    function formatDuration(seconds) {
+      if (seconds == null || !isFinite(seconds)) return "";
+      const total = Math.round(seconds);
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hours) return `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      return `${minutes}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatEta(seconds) {
+      if (seconds == null || !isFinite(seconds)) return "";
+      const total = Math.max(0, Math.round(seconds));
+      if (total < 5) return "a few seconds left";
+      if (total < 60) return `${total}s left`;
+      const minutes = Math.floor(total / 60);
+      const secs = total % 60;
+      if (minutes < 60) return secs ? `${minutes}m ${secs}s left` : `${minutes}m left`;
+      const hours = Math.floor(minutes / 60);
+      return `${hours}h ${minutes % 60}m left`;
+    }
+
+    function setMessage(text, kind) {
+      const el = $("message");
+      el.textContent = text || "";
+      el.className = "message" + (kind ? ` ${kind}` : "");
+    }
+
+    async function readError(response) {
+      try {
+        const data = await response.json();
+        if (typeof data.detail === "string") return data.detail;
+        if (Array.isArray(data.detail)) return data.detail.map((item) => item.msg).filter(Boolean).join(" ");
+        return data.error || "Something went wrong.";
+      } catch {
+        return "Something went wrong.";
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function lookup(event) {
+      if (event) event.preventDefault();
+      if (activeJob) return;
+      const url = $("url").value.trim();
+      if (!url) {
+        setMessage("Paste a link first.", "error");
+        $("url").focus();
+        return;
+      }
+      const token = ++lookupToken;
+      $("lookup").disabled = true;
+      $("lookup").textContent = "Looking…";
+      $("card").hidden = true;
+      setMessage("Reading the link…");
+      try {
+        const response = await fetch("api/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        if (token !== lookupToken) return;
+        if (!response.ok) throw new Error(await readError(response));
+        current = await response.json();
+        renderCard(current);
+        setMessage("");
+      } catch (error) {
+        if (token !== lookupToken) return;
+        current = null;
+        setMessage(error.message || "Could not read that link.", "error");
+      } finally {
+        if (token === lookupToken) {
+          $("lookup").disabled = false;
+          $("lookup").textContent = "Look up";
+        }
+      }
+    }
+
+    function renderCard(info) {
+      $("card").hidden = false;
+      $("title").textContent = info.title || "Download";
+      const bits = [info.author, info.site, info.duration ? formatDuration(info.duration) : ""].filter(Boolean);
+      if (!info.duration && info.size) bits.push(formatBytes(info.size));
+      $("meta").textContent = bits.join(" · ");
+
+      const image = $("thumb");
+      const fallback = $("thumb-fallback");
+      fallback.textContent = info.kind === "file" ? "FILE" : "VIDEO";
+      if (info.thumbnail) {
+        image.hidden = false;
+        fallback.hidden = true;
+        image.src = info.thumbnail;
+      } else {
+        image.hidden = true;
+        image.removeAttribute("src");
+        fallback.hidden = false;
+      }
+
+      const badge = $("duration");
+      if (info.duration) {
+        badge.hidden = false;
+        badge.textContent = formatDuration(info.duration);
+      } else {
+        badge.hidden = true;
+      }
+
+      const wrap = $("presets");
+      wrap.replaceChildren();
+      selectedPreset = (info.presets && info.presets[0] && info.presets[0].id) || "best";
+      if (info.presets && info.presets.length > 1) {
+        info.presets.forEach((preset, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "preset";
+          button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+          const label = document.createElement("span");
+          label.textContent = preset.label;
+          button.appendChild(label);
+          if (preset.detail) {
+            const detail = document.createElement("small");
+            detail.textContent = preset.detail;
+            button.appendChild(detail);
+          }
+          button.addEventListener("click", () => {
+            selectedPreset = preset.id;
+            wrap.querySelectorAll(".preset").forEach((el) => {
+              el.setAttribute("aria-pressed", el === button ? "true" : "false");
+            });
+          });
+          wrap.appendChild(button);
+        });
+      }
+
+      $("download").hidden = false;
+      $("download").disabled = false;
+      $("download").textContent = info.kind === "file" && info.size ? `Save ${formatBytes(info.size)}` : "Save";
+      $("cancel").hidden = true;
+      $("show").hidden = true;
+      $("progress-wrap").hidden = true;
+    }
+
+    function progressText(job) {
+      if (job.status === "processing") return "Finishing the file…";
+      if (job.status === "queued") return "Starting…";
+      if (job.status === "done") return job.filename ? `Saved as ${job.filename}` : "Saved.";
+      const parts = [];
+      if (job.progress != null) parts.push(`${Math.floor(job.progress)}%`);
+      else if (job.downloaded) parts.push(`${formatBytes(job.downloaded)} saved`);
+      if (job.speed) parts.push(`${formatBytes(job.speed)}/s`);
+      const eta = formatEta(job.eta);
+      if (eta) parts.push(eta);
+      return parts.join(" · ") || "Downloading…";
+    }
+
+    function renderJob(job) {
+      $("progress-wrap").hidden = false;
+      const bar = $("bar");
+      if (job.progress == null) {
+        bar.classList.add("indeterminate");
+        bar.style.width = "40%";
+        $("track").removeAttribute("aria-valuenow");
+      } else {
+        bar.classList.remove("indeterminate");
+        const value = Math.max(0, Math.min(100, job.progress));
+        bar.style.width = `${value}%`;
+        $("track").setAttribute("aria-valuenow", String(Math.round(value)));
+      }
+      $("progress-label").textContent = progressText(job);
+      if (job.status === "done") {
+        $("download").hidden = true;
+        $("cancel").hidden = true;
+        $("show").hidden = !canReveal;
+        $("show").textContent = "Show in Finder";
+        $("show").dataset.name = job.filename || "";
+      } else if (job.status === "error" || job.status === "cancelled") {
+        $("download").hidden = false;
+        $("download").disabled = false;
+        $("cancel").hidden = true;
+      }
+    }
+
+    async function startDownload() {
+      if (!current || activeJob) return;
+      $("download").disabled = true;
+      $("cancel").hidden = false;
+      $("show").hidden = true;
+      $("progress-wrap").hidden = false;
+      $("bar").classList.add("indeterminate");
+      $("bar").style.width = "40%";
+      $("progress-label").textContent = "Starting…";
+      setMessage("");
+      try {
+        const response = await fetch("api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: current.url,
+            kind: current.kind,
+            preset: selectedPreset,
+          }),
+        });
+        if (!response.ok) throw new Error(await readError(response));
+        const data = await response.json();
+        activeJob = data.id;
+        await watch(data.id);
+      } catch (error) {
+        activeJob = null;
+        $("download").disabled = false;
+        $("cancel").hidden = true;
+        setMessage(error.message || "Download failed.", "error");
+      }
+    }
+
+    async function watch(id) {
+      while (activeJob === id) {
+        const response = await fetch(`api/jobs/${id}`);
+        if (!response.ok) throw new Error(await readError(response));
+        const job = await response.json();
+        renderJob(job);
+        if (job.status === "done" || job.status === "error" || job.status === "cancelled") {
+          activeJob = null;
+          if (job.status === "done") {
+            setMessage(canReveal ? "Saved." : "Saved to Downloads on your Mac.", "ok");
+            loadLibrary();
+          } else if (job.status === "cancelled") {
+            setMessage("Download cancelled.");
+          } else {
+            setMessage(job.error || "Download failed.", "error");
+          }
+          return;
+        }
+        await sleep(400);
+      }
+    }
+
+    async function cancel() {
+      if (!activeJob) return;
+      await fetch(`api/jobs/${activeJob}/cancel`, { method: "POST" });
+    }
+
+    let canReveal = false;
+
+    async function reveal(name) {
+      await fetch("api/reveal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name || null }),
+      });
+    }
+
+    function saveFile(name) {
+      if (canReveal || !name) {
+        reveal(name);
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = "api/files/" + encodeURIComponent(name);
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    async function loadLibrary() {
+      const response = await fetch("api/library");
+      if (!response.ok) return;
+      const data = await response.json();
+      if (canReveal) $("lib-path").textContent = data.dir.replace(/^\/Users\/[^/]+/, "~");
+      const list = $("files");
+      list.replaceChildren();
+      if (!data.files.length) {
+        const item = document.createElement("li");
+        item.className = "empty";
+        item.textContent = "Nothing saved yet.";
+        list.appendChild(item);
+        return;
+      }
+      data.files.forEach((file) => {
+        const item = document.createElement("li");
+        item.className = "file";
+        const name = document.createElement("span");
+        name.className = "file-name";
+        name.textContent = file.name;
+        const size = document.createElement("span");
+        size.className = "file-size";
+        size.textContent = formatBytes(file.size);
+        item.append(name, size);
+        if (canReveal) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "text-btn";
+          button.textContent = "Show";
+          button.addEventListener("click", () => saveFile(file.name));
+          item.append(button);
+        }
+        list.appendChild(item);
+      });
+    }
+
+    async function loadStatus() {
+      try {
+        const response = await fetch("api/status");
+        if (!response.ok) return;
+        const data = await response.json();
+        canReveal = data.reveal !== false;
+        $("open-folder").hidden = !canReveal || data.shared === true;
+        if (!data.ffmpeg) {
+          const hint = $("hint");
+          hint.hidden = false;
+          hint.textContent = "Highest quality needs ffmpeg. Single-file videos still download.";
+        }
+      } catch {
+        setMessage("Linkdrop isn't running.", "error");
+      }
+      loadLibrary();
+    }
+
+    $("form").addEventListener("submit", lookup);
+    $("download").addEventListener("click", startDownload);
+    $("cancel").addEventListener("click", cancel);
+    $("show").addEventListener("click", () => saveFile($("show").dataset.name));
+    $("open-folder").addEventListener("click", () => reveal(""));
+    $("url").addEventListener("paste", () => {
+      setTimeout(() => {
+        if (!activeJob) lookup();
+      }, 0);
+    });
+    $("thumb").addEventListener("error", () => {
+      $("thumb").hidden = true;
+      $("thumb-fallback").hidden = false;
+    });
+    document.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && current && !activeJob) {
+        event.preventDefault();
+        startDownload();
+      }
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>

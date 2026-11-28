@@ -1,0 +1,5 @@
+fastapi>=0.115
+uvicorn>=0.34
+yt-dlp>=2025.10.14
+imageio-ffmpeg>=0.5
+certifi>=2024.8.30
