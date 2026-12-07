@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linkdrop: paste a link, save the video or file on this Mac."""
+"""Linkdrop: paste a link, save the video or file onto this device."""
 
 from __future__ import annotations
 
@@ -164,6 +164,35 @@ def clean_filename(name: str) -> str:
     return name[:180] or "download"
 
 
+BRACKET_NOISE = re.compile(
+    r"""(?ix)
+    \s*[\[(【]
+    [^\]\)】]*
+    \b(?:official(?:\s+music)?\s+video|official\s+audio|lyric\s+video|lyrics|visualizer|4k|hd|hq)\b
+    [^\]\)】]*
+    [\]\)】]
+    """
+)
+TRAILING_NOISE = re.compile(
+    r"(?i)(?:\s*[-|:])?\s*(?:official(?:\s+music)?\s+video|official\s+audio|lyric\s+video|visualizer)\s*$"
+)
+
+
+def media_author(info: dict) -> str | None:
+    author = info.get("artist") or info.get("uploader") or info.get("channel") or ""
+    author = re.sub(r"\s*-\s*Topic$", "", str(author)).strip()
+    return author or None
+
+
+def pretty_title(title: str, author: str | None = None) -> str:
+    text = BRACKET_NOISE.sub("", title or "")
+    text = TRAILING_NOISE.sub("", text)
+    text = re.sub(r"\s+", " ", text).strip(" -|:")
+    if author and author.casefold() not in text.casefold():
+        text = f"{author} - {text}" if text else author
+    return clean_filename(text)
+
+
 def unique_path(path: Path) -> Path:
     if not path.exists():
         return path
@@ -209,7 +238,7 @@ def friendly_error(exc: BaseException) -> str:
     lower = line.lower()
     full = text.lower()
     if "not a bot" in full or "sign in to confirm" in full:
-        return "YouTube blocked the server and asked it to sign in. The video is not private. It still works from your Mac."
+        return "YouTube blocked this download and asked for a sign-in. The video is not private."
     if "unsupported url" in lower or "no video" in lower or "unable to extract" in lower:
         return "No video found at that link."
     if "private" in lower:
@@ -383,6 +412,30 @@ def build_presets(formats: list[dict], merge: bool) -> list[dict]:
     return presets
 
 
+def looks_like_music(info: dict) -> bool:
+    track = str(info.get("track") or "").strip()
+    artist = str(info.get("artist") or info.get("album_artist") or "").strip()
+    album = str(info.get("album") or "").strip()
+    if track and (artist or album):
+        return True
+    categories = info.get("categories") or []
+    return any(str(item).strip().lower() == "music" for item in categories)
+
+
+def suggest_preset(info: dict, presets: list[dict]) -> dict | None:
+    available = {item["id"] for item in presets}
+    if looks_like_music(info) and "audio" in available:
+        return {"id": "audio", "reason": "This looks like a song, so Audio is selected."}
+    duration = as_number(info.get("duration"))
+    if duration is None or duration <= 0:
+        return None
+    if duration <= 60 and "best" in available:
+        return {"id": "best", "reason": "This is a short clip, so Best is selected."}
+    if duration >= 20 * 60 and "1080" in available:
+        return {"id": "1080", "reason": "This is a long video, so 1080p is selected."}
+    return None
+
+
 def best_thumbnail(info: dict) -> str | None:
     thumbs = [item for item in (info.get("thumbnails") or []) if item.get("url")]
     # YouTube's maxres URL, and tiny frames, are often a gray placeholder.
@@ -438,6 +491,7 @@ def inspect_video(url: str) -> dict:
     if not looks_like_media(info):
         raise ValueError("No video found at that link.")
     formats = info.get("formats") or []
+    presets = build_presets(formats, can_merge())
     return {
         "kind": "video",
         "title": info.get("title") or "Video",
@@ -446,7 +500,8 @@ def inspect_video(url: str) -> dict:
         "thumbnail": best_thumbnail(info),
         "duration": info.get("duration"),
         "size": info.get("filesize") or info.get("filesize_approx"),
-        "presets": build_presets(formats, can_merge()),
+        "presets": presets,
+        "suggestion": suggest_preset(info, presets),
     }
 
 
@@ -464,6 +519,7 @@ def inspect_file(url: str) -> dict:
         "duration": None,
         "size": info["size"],
         "presets": [],
+        "suggestion": None,
     }
 
 
@@ -561,7 +617,8 @@ def pick_file(job_id: str, info: dict, preset: str) -> Path:
     else:
         chosen = max(existing, key=lambda path: path.stat().st_size)
     nice = chosen.name[len(prefix):] if chosen.name.startswith(prefix) else chosen.name
-    target = unique_path(DOWNLOAD_DIR / clean_filename(nice))
+    stem = pretty_title(info.get("title") or Path(nice).stem, media_author(info))
+    target = unique_path(DOWNLOAD_DIR / f"{stem}{chosen.suffix}")
     if chosen.resolve() != target.resolve():
         chosen.rename(target)
     cleanup_prefixed(job_id, keep=target)
@@ -696,9 +753,12 @@ def trim_jobs() -> None:
         jobs.pop(finished.pop(0)["id"], None)
 
 
-HOME = os.environ.get("LINKDROP_HOME", "").rstrip("/")
 SESSION_COOKIE = "linkdrop_sid"
 session_lock = threading.Lock()
+
+
+def saves_on_this_mac() -> bool:
+    return sys.platform == "darwin" and not os.environ.get("LINKDROP_DIR")
 
 
 def read_sessions() -> dict[str, list[str]]:
@@ -746,40 +806,17 @@ def browser_session(request: Request, response: Response) -> str:
     sid = request.cookies.get(SESSION_COOKIE, "")
     if not re.fullmatch(r"[0-9a-f]{32}", sid or ""):
         sid = uuid.uuid4().hex
+        forwarded = (request.headers.get("x-forwarded-proto") or request.url.scheme).split(",")[0].strip()
         response.set_cookie(
             SESSION_COOKIE,
             sid,
             max_age=60 * 60 * 24 * 400,
             httponly=True,
             samesite="lax",
-            secure=True,
+            secure=forwarded == "https",
             path="/",
         )
     return sid
-
-
-def forward_home(method: str, path: str, payload: dict | None = None, timeout: float = 20):
-    data = None if payload is None else json.dumps(payload).encode()
-    request = urllib.request.Request(
-        HOME + path,
-        data=data,
-        method=method,
-        headers={"Content-Type": "application/json"} if data is not None else {},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read()
-            return json.loads(raw) if raw else {}
-    except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", "replace")
-        try:
-            message = json.loads(raw).get("detail") or "Your Mac couldn't save that."
-        except json.JSONDecodeError:
-            message = "Your Mac couldn't save that."
-        code = exc.code if 400 <= exc.code < 600 else 502
-        raise HTTPException(code, str(message)) from exc
-    except urllib.error.URLError as exc:
-        raise HTTPException(503, "Your Mac isn't reachable, so this can't save into Downloads.") from exc
 
 
 @asynccontextmanager
@@ -802,33 +839,16 @@ def index():
 
 @app.get("/api/status")
 def status():
-    local = {
+    return {
         "ffmpeg": can_merge(),
         "download_dir": str(DOWNLOAD_DIR),
-        "reveal": sys.platform == "darwin" and not os.environ.get("LINKDROP_DIR"),
+        "reveal": saves_on_this_mac(),
     }
-    if not HOME:
-        return local
-    try:
-        remote = forward_home("GET", "/api/status", timeout=5)
-    except HTTPException:
-        local["reveal"] = False
-        return local
-    remote["reveal"] = True
-    remote["shared"] = True
-    remote["ffmpeg"] = bool(remote.get("ffmpeg") or local["ffmpeg"])
-    return remote
 
 
 @app.post("/api/inspect")
 async def inspect(body: UrlIn):
     url = normalize_url(body.url)
-    if HOME:
-        result = await asyncio.to_thread(
-            forward_home, "POST", "/api/inspect", {"url": url}, 90
-        )
-        result["url"] = result.get("url") or url
-        return result
     try:
         result = await asyncio.wait_for(asyncio.to_thread(inspect_url, url), timeout=90)
     except asyncio.TimeoutError as exc:
@@ -847,12 +867,6 @@ def download(body: DownloadIn):
     url = normalize_url(body.url)
     kind = body.kind if body.kind in {"video", "file"} else "video"
     preset = body.preset if body.preset in PRESETS else "best"
-    if HOME:
-        return forward_home(
-            "POST",
-            "/api/download",
-            {"url": url, "kind": kind, "preset": preset},
-        )
     with lock:
         job_id = uuid.uuid4().hex
         job = {
@@ -878,30 +892,21 @@ def download(body: DownloadIn):
     return {"id": job_id}
 
 
-def local_job_id(job_id: str) -> str:
-    if not re.fullmatch(r"[0-9a-f]{32}", job_id):
-        raise HTTPException(404, "That download is no longer running.")
-    return job_id
-
-
 @app.get("/api/jobs/{job_id}")
 def get_job(job_id: str, request: Request, response: Response):
-    if HOME:
-        job = forward_home("GET", f"/api/jobs/{local_job_id(job_id)}")
-        if job.get("status") == "done" and job.get("filename"):
-            remember_file(browser_session(request, response), str(job["filename"]))
-        return job
     with lock:
         job = jobs.get(job_id)
         if not job:
             raise HTTPException(404, "That download is no longer running.")
-    return public_job(job)
+    payload = public_job(job)
+    filename = payload.get("filename")
+    if not saves_on_this_mac() and payload.get("status") == "done" and filename:
+        remember_file(browser_session(request, response), str(filename))
+    return payload
 
 
 @app.post("/api/jobs/{job_id}/cancel")
 def cancel(job_id: str):
-    if HOME:
-        return forward_home("POST", f"/api/jobs/{local_job_id(job_id)}/cancel")
     with lock:
         job = jobs.get(job_id)
         if not job:
@@ -910,18 +915,14 @@ def cancel(job_id: str):
     return {"ok": True}
 
 
-@app.get("/api/library")
-def library(request: Request, response: Response):
-    if HOME:
-        remote = forward_home("GET", "/api/library")
-        allowed = files_for(browser_session(request, response))
-        remote["files"] = [item for item in remote.get("files", []) if item.get("name") in allowed]
-        return remote
+def saved_entries() -> list[dict]:
     DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
     files = []
     for path in DOWNLOAD_DIR.iterdir():
         name = path.name
         if not path.is_file() or name.startswith("."):
+            continue
+        if name in {"sessions.json", "sessions.json.tmp"}:
             continue
         if re.match(r"^[0-9a-f]{32}---", name):
             continue
@@ -930,6 +931,15 @@ def library(request: Request, response: Response):
         stat = path.stat()
         files.append({"name": name, "size": stat.st_size, "mtime": stat.st_mtime})
     files.sort(key=lambda item: item["mtime"], reverse=True)
+    return files
+
+
+@app.get("/api/library")
+def library(request: Request, response: Response):
+    files = saved_entries()
+    if not saves_on_this_mac():
+        allowed = files_for(browser_session(request, response))
+        files = [item for item in files if item["name"] in allowed]
     return {"dir": str(DOWNLOAD_DIR), "files": files[:50]}
 
 
@@ -944,17 +954,17 @@ def safe_file(name: str) -> Path:
 
 
 @app.get("/api/files/{name}")
-def saved_file(name: str):
+def saved_file(name: str, request: Request, response: Response):
+    if not saves_on_this_mac() and name not in files_for(browser_session(request, response)):
+        raise HTTPException(404, "That file is no longer in the folder.")
     path = safe_file(name)
     return FileResponse(path, filename=path.name, content_disposition_type="attachment")
 
 
 @app.post("/api/reveal")
-def reveal(body: RevealIn, request: Request, response: Response):
-    if HOME:
-        if not body.name or body.name not in files_for(browser_session(request, response)):
-            raise HTTPException(404, "That file is no longer in the folder.")
-        return forward_home("POST", "/api/reveal", {"name": body.name})
+def reveal(body: RevealIn):
+    if not saves_on_this_mac():
+        raise HTTPException(404, "This file downloads onto the device you're using.")
     DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
     if not body.name:
         subprocess.run(["open", str(DOWNLOAD_DIR)], check=False)
