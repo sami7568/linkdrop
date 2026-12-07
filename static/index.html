@@ -8,17 +8,20 @@
   <style>
     :root {
       color-scheme: light;
-      --ink: #1d1a16;
+      --ink: #1c1916;
       --muted: #746b60;
-      --line: #e5dace;
-      --paper: #f3efe6;
+      --line: #e6d9c8;
+      --paper: #f4efe6;
       --card: #fffdf9;
       --accent: #e25b2a;
       --ok: #2f6b45;
       --danger: #9d3418;
+      --shadow: 0 24px 60px rgba(62, 36, 12, 0.08);
     }
 
     * { box-sizing: border-box; }
+
+    ::selection { background: #f3c7b4; color: var(--ink); }
 
     body {
       margin: 0;
@@ -26,24 +29,25 @@
       color: var(--ink);
       font-family: "Avenir Next", "Segoe UI", sans-serif;
       background:
-        radial-gradient(900px 420px at 0% -10%, #ffe7c2 0%, transparent 55%),
-        radial-gradient(700px 380px at 100% 0%, #ffd5c8 0%, transparent 50%),
+        radial-gradient(980px 460px at 12% -12%, #ffe8c6 0%, transparent 58%),
+        radial-gradient(760px 420px at 100% -8%, #ffd4c6 0%, transparent 52%),
+        radial-gradient(640px 380px at 70% 110%, #f7e3cf 0%, transparent 55%),
         var(--paper);
     }
 
     main {
-      width: min(720px, calc(100% - 32px));
+      width: min(760px, calc(100% - 40px));
       margin: 0 auto;
-      padding: 36px 0 72px;
+      padding: 28px 0 80px;
     }
 
-    header, .lib-head, .file, .actions {
+    header, .lib-head, .actions {
       display: flex;
       align-items: center;
       gap: 12px;
     }
 
-    header { justify-content: space-between; }
+    header { justify-content: space-between; min-height: 40px; }
 
     .brand {
       display: flex;
@@ -54,51 +58,90 @@
     }
 
     .mark {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       display: grid;
       place-items: center;
-      border-radius: 11px;
+      border-radius: 12px;
       background: var(--ink);
-      color: #f4efe6;
+      color: #f6f1e8;
+      box-shadow: 0 8px 18px rgba(28, 25, 22, 0.18);
     }
 
+    body.has-result main {
+      width: min(960px, calc(100% - 48px));
+    }
+
+    body.has-result h1,
+    body.has-result .lede {
+      display: none;
+    }
+
+    body.has-result form { margin-top: 28px; }
+
     h1 {
-      margin: 42px 0 8px;
+      margin: 56px 0 12px;
       font-family: "Iowan Old Style", Palatino, Georgia, serif;
-      font-size: clamp(46px, 8vw, 72px);
+      font-size: clamp(52px, 9vw, 84px);
       font-weight: 560;
-      letter-spacing: -0.045em;
-      line-height: 0.92;
+      letter-spacing: -0.05em;
+      line-height: 0.9;
     }
 
     .lede, footer, .meta, .file-size, .hint {
       color: var(--muted);
     }
 
-    .lede { margin: 0 0 22px; font-size: 18px; }
+    .lede {
+      margin: 0 0 28px;
+      max-width: 34ch;
+      font-size: 18px;
+      line-height: 1.45;
+    }
 
     form {
       display: flex;
       gap: 8px;
-      padding: 8px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 18px 50px rgba(70, 40, 10, 0.06);
+      padding: 7px;
+      background: rgba(255, 253, 249, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 20px;
+      box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
     }
+
+    form:focus-within {
+      box-shadow:
+        0 28px 70px rgba(62, 36, 12, 0.1),
+        inset 0 0 0 1px #c9b49a,
+        0 0 0 4px rgba(226, 91, 42, 0.14);
+    }
+
+    .field {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 12px;
+    }
+
+    .field-icon { flex: none; color: #a89886; }
 
     input {
       flex: 1;
       min-width: 0;
+      height: 48px;
       border: 0;
       outline: none;
       background: transparent;
       color: inherit;
       font: inherit;
       font-size: 16px;
-      padding: 0 12px;
+      padding: 0 8px 0 0;
     }
+
+    input::placeholder { color: #b3a696; }
 
     button, .text-btn { font: inherit; }
 
@@ -109,6 +152,12 @@
 
     button:disabled { cursor: wait; opacity: 0.65; }
 
+    button:focus-visible,
+    .preset:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
     #lookup, #download, #show, #cancel {
       border-radius: 999px;
       height: 48px;
@@ -118,7 +167,12 @@
     #lookup, #download, #show {
       background: var(--ink);
       color: #f6f1e7;
+      box-shadow: 0 8px 18px rgba(28, 25, 22, 0.16);
     }
+
+    #lookup:hover, #download:hover, #show:hover { background: #2c2823; }
+
+    #lookup:active, #download:active, #show:active { transform: translateY(1px); }
 
     #cancel, .text-btn {
       background: transparent;
@@ -132,7 +186,24 @@
 
     .text-btn:hover, #cancel:hover { background: rgba(29, 26, 22, 0.06); }
 
-    .message {
+    #open-folder:not([hidden]) {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 253, 249, 0.45);
+    }
+
+    #open-folder:hover {
+      background: rgba(255, 253, 249, 0.9);
+      border-color: var(--line);
+    }
+
+    .message { margin: 0; }
+
+    .message:not(:empty) {
       min-height: 24px;
       margin: 12px 4px 0;
     }
@@ -140,8 +211,9 @@
     .message.error { color: var(--danger); }
     .message.ok { color: var(--ok); }
 
-    .card {
-      margin-top: 18px;
+    .card:not([hidden]) {
+      display: grid;
+      margin-top: 16px;
       background: var(--card);
       border: 1px solid rgba(255, 255, 255, 0.8);
       border-radius: 24px;
@@ -149,12 +221,20 @@
       box-shadow: 0 24px 60px rgba(60, 36, 12, 0.08);
     }
 
+    .card.is-busy { opacity: 0.55; }
+
     .thumb {
       position: relative;
-      height: 240px;
+      aspect-ratio: 16 / 9;
+      height: auto;
       overflow: hidden;
       background:
         linear-gradient(135deg, #f7ead7, #f0d2c4 55%, #e7c3ae);
+    }
+
+    @media (min-width: 700px) {
+      .card:not([hidden]) { grid-template-columns: minmax(240px, 38%) minmax(0, 1fr); }
+      .thumb { align-self: start; }
     }
 
     .thumb img, .thumb-fallback {
@@ -188,32 +268,63 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .card-body { padding: 18px 18px 20px; }
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 18px 18px 16px;
+    }
 
     .meta { margin: 0 0 6px; font-size: 13px; }
 
-    h2 {
+    .suggestion {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #title {
       margin: 0;
       font-size: 22px;
       letter-spacing: -0.03em;
       line-height: 1.25;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+
+    .quality-head { margin-top: 16px; }
+
+    .quality-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     .presets {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 16px;
+      margin-top: 8px;
     }
 
     .preset {
       border: 1px solid var(--line);
-      background: transparent;
+      background: #fff;
       color: inherit;
-      border-radius: 14px;
-      padding: 8px 12px;
+      border-radius: 12px;
+      min-width: 72px;
+      padding: 8px 10px;
       text-align: left;
     }
+
+    .preset:hover { border-color: #cbbba6; background: #faf6f0; }
 
     .preset span, .preset small { display: block; }
     .preset small { color: var(--muted); font-size: 11px; margin-top: 2px; }
@@ -224,9 +335,13 @@
       color: #f6f1e7;
     }
 
+    .preset[aria-pressed="true"]:hover { background: #2c2823; }
+
     .preset[aria-pressed="true"] small { color: #d9d0c3; }
 
-    .actions { margin-top: 16px; }
+    .actions { margin-top: auto; padding-top: 16px; flex-wrap: wrap; }
+
+    #download:not([hidden]) { min-width: 148px; }
 
     .track {
       margin-top: 14px;
@@ -257,34 +372,110 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .library { margin-top: 42px; }
+    .library { margin-top: 48px; }
 
-    .lib-head { justify-content: space-between; margin-bottom: 8px; }
-    .lib-head h2 { font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .sheet {
+      background: rgba(255, 253, 249, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 24px;
+      padding: 8px;
+      box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+    }
+
+    h2 { margin: 0; }
+
+    .lib-head { justify-content: space-between; padding: 10px 12px 8px; }
+    .lib-title { display: flex; align-items: center; gap: 8px; }
+    .lib-head h2 { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+    .count:not([hidden]) {
+      display: inline-grid;
+    }
+
+    .count {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      place-items: center;
+      border-radius: 999px;
+      background: #f3e7d6;
+      color: var(--ink);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0;
+    }
 
     ul { list-style: none; margin: 0; padding: 0; }
 
-    .file, .empty {
-      padding: 12px 2px;
-      border-top: 1px solid rgba(29, 26, 22, 0.08);
+    .file {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto auto;
+      grid-template-areas: "mark name size action";
+      align-items: center;
+      gap: 12px;
+      padding: 10px 10px 10px 8px;
+      border-radius: 16px;
+    }
+
+    .file:hover { background: rgba(243, 231, 214, 0.55); }
+
+    .file-mark {
+      grid-area: mark;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #f6ecdf;
+      color: #5c5146;
     }
 
     .file-name {
-      flex: 1;
+      grid-area: name;
       min-width: 0;
       overflow: hidden;
-      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .file-size {
+      grid-area: size;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
       white-space: nowrap;
     }
 
-    .file-size { font-variant-numeric: tabular-nums; font-size: 13px; }
+    .file .text-btn {
+      grid-area: action;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 13px;
+    }
 
-    .empty { color: var(--muted); }
+    .file .text-btn:hover {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #f6f1e7;
+    }
+
+    .empty {
+      margin: 4px 8px 10px;
+      padding: 28px 16px;
+      border-radius: 16px;
+      background: #faf6f0;
+      color: var(--muted);
+      text-align: center;
+    }
 
     .hint { margin: 8px 0 0; font-size: 13px; }
 
     footer {
-      margin-top: 36px;
+      margin-top: 28px;
       font-size: 13px;
       line-height: 1.5;
     }
@@ -301,10 +492,23 @@
     }
 
     @media (max-width: 640px) {
-      form { flex-direction: column; }
+      main { width: min(760px, calc(100% - 24px)); padding-top: 20px; }
+      form { flex-direction: column; padding: 8px; }
+      .field { padding-left: 10px; }
       input { height: 44px; }
-      #lookup { width: 100%; }
-      h1 { margin-top: 28px; }
+      #lookup, #download { width: 100%; }
+      h1 { margin-top: 36px; }
+      .suggestion { white-space: normal; }
+      body.has-result main { width: min(960px, calc(100% - 24px)); }
+      .file {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        grid-template-areas:
+          "mark name action"
+          "mark size action";
+        gap: 4px 10px;
+      }
+      .file-mark { width: 36px; height: 36px; }
+      .lib-path { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -323,7 +527,12 @@
         </span>
         Linkdrop
       </div>
-      <button type="button" id="open-folder" class="text-btn" hidden>Open folder</button>
+      <button type="button" id="open-folder" class="text-btn" hidden>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2 5.2V12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6.4a1 1 0 0 0-1-1H8.2L6.8 4H3a1 1 0 0 0-1 1.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        </svg>
+        Open folder
+      </button>
     </header>
 
     <h1>Paste a link.</h1>
@@ -332,7 +541,13 @@
 
     <form id="form">
       <label class="sr" for="url">Link</label>
-      <input id="url" type="text" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" autofocus>
+      <div class="field">
+        <svg class="field-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M6.7 9.3a3.2 3.2 0 0 0 4.6.1l1.8-1.8a3.2 3.2 0 0 0-4.5-4.5L7.4 4.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M9.3 6.7a3.2 3.2 0 0 0-4.6-.1L2.9 8.4a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="url" type="text" inputmode="url" placeholder="Paste a YouTube, TikTok, or file link" autocomplete="off" spellcheck="false" autofocus>
+      </div>
       <button type="submit" id="lookup">Look up</button>
     </form>
     <p id="message" class="message" role="status"></p>
@@ -346,7 +561,13 @@
       <div class="card-body">
         <p id="meta" class="meta"></p>
         <h2 id="title"></h2>
-        <div id="presets" class="presets"></div>
+        <div id="quality" class="quality" hidden>
+          <div class="quality-head">
+            <p class="quality-label">Quality</p>
+            <p id="suggestion" class="suggestion" hidden></p>
+          </div>
+          <div id="presets" class="presets" role="group" aria-label="Quality"></div>
+        </div>
         <div class="actions">
           <button type="button" id="download">Save</button>
           <button type="button" id="cancel" hidden>Cancel</button>
@@ -362,11 +583,16 @@
     </section>
 
     <section class="library">
-      <div class="lib-head">
-        <h2>Saved</h2>
-        <span id="lib-path" class="file-size"></span>
+      <div class="sheet">
+        <div class="lib-head">
+          <div class="lib-title">
+            <h2>Saved</h2>
+            <span id="lib-count" class="count" hidden></span>
+          </div>
+          <span id="lib-path" class="file-size lib-path"></span>
+        </div>
+        <ul id="files"></ul>
       </div>
-      <ul id="files"></ul>
     </section>
 
     <footer>Only save videos and files you have the right to keep.</footer>
@@ -435,6 +661,71 @@
       return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
+    const PRESET_MEMORY = "linkdrop-presets";
+
+    function readPresetMemory() {
+      try {
+        const data = JSON.parse(localStorage.getItem(PRESET_MEMORY) || "{}");
+        return data && typeof data === "object" ? data : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function rememberedPreset(site) {
+      if (!site) return null;
+      const value = readPresetMemory()[site];
+      return typeof value === "string" ? value : null;
+    }
+
+    function rememberPreset(site, preset) {
+      if (!site || !preset) return;
+      const data = readPresetMemory();
+      data[site] = preset;
+      localStorage.setItem(PRESET_MEMORY, JSON.stringify(data));
+    }
+
+    function presetLabel(info, id) {
+      const match = (info.presets || []).find((item) => item.id === id);
+      return match ? match.label : id;
+    }
+
+    function selectionFor(info) {
+      const ids = new Set((info.presets || []).map((item) => item.id));
+      if (info.suggestion && ids.has(info.suggestion.id)) {
+        return { id: info.suggestion.id, reason: info.suggestion.reason || "" };
+      }
+      const remembered = rememberedPreset(info.site);
+      if (remembered && ids.has(remembered)) {
+        return {
+          id: remembered,
+          reason: `You usually save ${info.site} as ${presetLabel(info, remembered)}.`,
+        };
+      }
+      const first = (info.presets || [])[0];
+      return { id: first ? first.id : "best", reason: "" };
+    }
+
+    function showSuggestion(text) {
+      const el = $("suggestion");
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
+
+    function updateSaveLabel() {
+      const button = $("download");
+      if (!current) {
+        button.textContent = "Save";
+        return;
+      }
+      if (current.kind === "file") {
+        button.textContent = current.size ? `Save ${formatBytes(current.size)}` : "Save file";
+        return;
+      }
+      const preset = (current.presets || []).find((item) => item.id === selectedPreset);
+      button.textContent = preset && preset.label ? `Save ${preset.label}` : "Save";
+    }
+
     async function lookup(event) {
       if (event) event.preventDefault();
       if (activeJob) return;
@@ -447,7 +738,7 @@
       const token = ++lookupToken;
       $("lookup").disabled = true;
       $("lookup").textContent = "Looking…";
-      $("card").hidden = true;
+      if (!$("card").hidden) $("card").classList.add("is-busy");
       setMessage("Reading the link…");
       try {
         const response = await fetch("api/inspect", {
@@ -462,9 +753,10 @@
         setMessage("");
       } catch (error) {
         if (token !== lookupToken) return;
-        current = null;
+        if ($("card").hidden) current = null;
         setMessage(error.message || "Could not read that link.", "error");
       } finally {
+        $("card").classList.remove("is-busy");
         if (token === lookupToken) {
           $("lookup").disabled = false;
           $("lookup").textContent = "Look up";
@@ -474,8 +766,10 @@
 
     function renderCard(info) {
       $("card").hidden = false;
+      document.body.classList.add("has-result");
       $("title").textContent = info.title || "Download";
-      const bits = [info.author, info.site, info.duration ? formatDuration(info.duration) : ""].filter(Boolean);
+      $("title").title = info.title || "";
+      const bits = [info.author, info.site].filter(Boolean);
       if (!info.duration && info.size) bits.push(formatBytes(info.size));
       $("meta").textContent = bits.join(" · ");
 
@@ -501,14 +795,19 @@
       }
 
       const wrap = $("presets");
+      const quality = $("quality");
       wrap.replaceChildren();
-      selectedPreset = (info.presets && info.presets[0] && info.presets[0].id) || "best";
-      if (info.presets && info.presets.length > 1) {
-        info.presets.forEach((preset, index) => {
+      const choice = selectionFor(info);
+      selectedPreset = choice.id;
+      const several = info.presets && info.presets.length > 1;
+      quality.hidden = !several;
+      showSuggestion(several ? choice.reason : "");
+      if (several) {
+        info.presets.forEach((preset) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "preset";
-          button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+          button.setAttribute("aria-pressed", preset.id === choice.id ? "true" : "false");
           const label = document.createElement("span");
           label.textContent = preset.label;
           button.appendChild(label);
@@ -519,9 +818,17 @@
           }
           button.addEventListener("click", () => {
             selectedPreset = preset.id;
+            const suggested = info.suggestion && preset.id === info.suggestion.id;
+            if (!suggested) rememberPreset(info.site, preset.id);
+            showSuggestion(
+              suggested
+                ? info.suggestion.reason || ""
+                : (info.site ? `You usually save ${info.site} as ${preset.label}.` : "")
+            );
             wrap.querySelectorAll(".preset").forEach((el) => {
               el.setAttribute("aria-pressed", el === button ? "true" : "false");
             });
+            updateSaveLabel();
           });
           wrap.appendChild(button);
         });
@@ -529,10 +836,12 @@
 
       $("download").hidden = false;
       $("download").disabled = false;
-      $("download").textContent = info.kind === "file" && info.size ? `Save ${formatBytes(info.size)}` : "Save";
+      updateSaveLabel();
       $("cancel").hidden = true;
       $("show").hidden = true;
       $("progress-wrap").hidden = true;
+      const motion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      $("download").scrollIntoView({ behavior: motion ? "auto" : "smooth", block: "nearest" });
     }
 
     function progressText(job) {
@@ -565,8 +874,8 @@
       if (job.status === "done") {
         $("download").hidden = true;
         $("cancel").hidden = true;
-        $("show").hidden = !canReveal;
-        $("show").textContent = "Show in Finder";
+        $("show").hidden = !(canReveal || job.filename);
+        $("show").textContent = canReveal ? "Show in Finder" : "Save to this device";
         $("show").dataset.name = job.filename || "";
       } else if (job.status === "error" || job.status === "cancelled") {
         $("download").hidden = false;
@@ -616,7 +925,12 @@
         if (job.status === "done" || job.status === "error" || job.status === "cancelled") {
           activeJob = null;
           if (job.status === "done") {
-            setMessage(canReveal ? "Saved." : "Saved to Downloads on your Mac.", "ok");
+            if (!canReveal && job.filename) {
+              saveFile(job.filename);
+              setMessage("Saving to this device.", "ok");
+            } else {
+              setMessage("Saved.", "ok");
+            }
             loadLibrary();
           } else if (job.status === "cancelled") {
             setMessage("Download cancelled.");
@@ -657,11 +971,27 @@
       link.remove();
     }
 
+    const FILE_GLYPHS = {
+      video: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.6" y="3.6" width="8.6" height="8.8" rx="1.4" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 6.6 14 4.6v6.8l-3.8-2" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+      audio: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 12.2V4.2l7-1.4v8" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="4.4" cy="12.2" r="1.6" stroke="currentColor" stroke-width="1.4"/><circle cx="11.4" cy="10.8" r="1.6" stroke="currentColor" stroke-width="1.4"/></svg>',
+      file: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.2h5.2L13 6v7.8a.8.8 0 0 1-.8.8H4a.8.8 0 0 1-.8-.8V3a.8.8 0 0 1 .8-.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 2.4V6h3.6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    };
+
+    function fileGlyph(name) {
+      const ext = (name.split(".").pop() || "").toLowerCase();
+      if (["mp4", "webm", "mkv", "mov", "m4v", "avi"].includes(ext)) return FILE_GLYPHS.video;
+      if (["mp3", "m4a", "aac", "wav", "flac", "opus", "ogg"].includes(ext)) return FILE_GLYPHS.audio;
+      return FILE_GLYPHS.file;
+    }
+
     async function loadLibrary() {
       const response = await fetch("api/library");
       if (!response.ok) return;
       const data = await response.json();
       if (canReveal) $("lib-path").textContent = data.dir.replace(/^\/Users\/[^/]+/, "~");
+      const count = $("lib-count");
+      count.hidden = !data.files.length;
+      count.textContent = data.files.length ? String(data.files.length) : "";
       const list = $("files");
       list.replaceChildren();
       if (!data.files.length) {
@@ -674,21 +1004,21 @@
       data.files.forEach((file) => {
         const item = document.createElement("li");
         item.className = "file";
+        const mark = document.createElement("span");
+        mark.className = "file-mark";
+        mark.innerHTML = fileGlyph(file.name);
         const name = document.createElement("span");
         name.className = "file-name";
         name.textContent = file.name;
         const size = document.createElement("span");
         size.className = "file-size";
         size.textContent = formatBytes(file.size);
-        item.append(name, size);
-        if (canReveal) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "text-btn";
-          button.textContent = "Show";
-          button.addEventListener("click", () => saveFile(file.name));
-          item.append(button);
-        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "text-btn";
+        button.textContent = canReveal ? "Show" : "Save";
+        button.addEventListener("click", () => saveFile(file.name));
+        item.append(mark, name, size, button);
         list.appendChild(item);
       });
     }
@@ -698,8 +1028,8 @@
         const response = await fetch("api/status");
         if (!response.ok) return;
         const data = await response.json();
-        canReveal = data.reveal !== false;
-        $("open-folder").hidden = !canReveal || data.shared === true;
+        canReveal = data.reveal === true;
+        $("open-folder").hidden = !canReveal;
         if (!data.ffmpeg) {
           const hint = $("hint");
           hint.hidden = false;

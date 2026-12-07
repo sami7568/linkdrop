@@ -10,7 +10,5 @@ services:
       LINKDROP_HOST: 127.0.0.1
       LINKDROP_PORT: "8791"
       LINKDROP_DIR: /data
-      LINKDROP_PROXY: http://127.0.0.1:8899
-      LINKDROP_HOME: http://127.0.0.1:8792
     volumes:
       - ./data:/data
